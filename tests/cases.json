@@ -1,0 +1,54 @@
+[
+  {
+    "input": {
+      "items": [
+        {
+          "name": "tests",
+          "required": true,
+          "passed": false
+        },
+        {
+          "name": "docs",
+          "required": false,
+          "passed": false
+        }
+      ]
+    },
+    "expected": {
+      "ok": true,
+      "error": "",
+      "ready": false,
+      "blockers": [
+        "tests"
+      ]
+    }
+  },
+  {
+    "input": {
+      "items": []
+    },
+    "expected": {
+      "ok": false,
+      "error": "missing checks",
+      "ready": false,
+      "blockers": []
+    }
+  },
+  {
+    "input": {
+      "items": [
+        {
+          "name": "tests",
+          "required": true,
+          "passed": true
+        }
+      ]
+    },
+    "expected": {
+      "ok": true,
+      "error": "",
+      "ready": true,
+      "blockers": []
+    }
+  }
+]
