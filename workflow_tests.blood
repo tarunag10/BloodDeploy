@@ -1,0 +1,31 @@
+namespace blood_deploy
+
+test "workflow case 1" {
+    let encoded = process_json("{\"items\":[{\"name\":\"tests\",\"required\":true,\"passed\":false},{\"name\":\"docs\",\"required\":false,\"passed\":false}]}")?
+    let result = std.json.decode<Response>(encoded)?
+    assert result.ok == true
+    assert result.error == ""
+    assert result.ready == false
+    assert result.blockers.len() == 1
+    assert result.blockers[0] == "tests"
+}
+
+test "workflow case 2" {
+    let encoded = process_json("{\"items\":[]}")?
+    let result = std.json.decode<Response>(encoded)?
+    assert result.ok == false
+    assert result.error == "missing checks"
+    assert result.ready == false
+    assert result.blockers.len() == 0
+
+}
+
+test "workflow case 3" {
+    let encoded = process_json("{\"items\":[{\"name\":\"tests\",\"required\":true,\"passed\":true}]}")?
+    let result = std.json.decode<Response>(encoded)?
+    assert result.ok == true
+    assert result.error == ""
+    assert result.ready == true
+    assert result.blockers.len() == 0
+
+}
