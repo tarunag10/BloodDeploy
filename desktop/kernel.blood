@@ -1,0 +1,36 @@
+namespace deploy_desktop
+@derive(std.Json)
+pub struct Item {
+    pub name: str
+    pub required: bool
+    pub passed: bool
+}
+@derive(std.Json)
+pub struct Request {
+    pub items: Vec<Item>
+}
+@derive(std.Json)
+pub struct Response {
+    pub ok: bool
+    pub error: str
+    pub ready: bool
+    pub blockers: Vec<str>
+}
+priv fn bad(message: str) -> Response { Response { ok: false, error: message.clone(), ready: false, blockers: [] } }
+pub fn plan(req: Request) -> Response {
+    if !bloodworks.fits(req.items.len(), 0, 4096) { return bad("item limit") }
+    let blockers: Vec<str> = []
+    let seen: Vec<str> = []
+    if req.items.is_empty() { return bad("missing checks") }
+    for i in 0..req.items.len() {
+        let e = req.items[i]
+        if e.name.trim().is_empty() || seen.contains(e.name) { return bad("invalid or duplicate check") }
+        seen.push(e.name.clone())
+        if e.required && !e.passed { blockers.push(e.name.clone()) }
+    }
+    Response { ok: true, error: "", ready: blockers.is_empty(), blockers: move blockers }
+}
+pub fn process_json(text: str) -> str fails { std.json.Bad } {
+    let req = std.json.decode<Request>(text)?
+    std.json.encode(plan(req))
+}
