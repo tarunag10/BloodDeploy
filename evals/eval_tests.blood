@@ -1,0 +1,31 @@
+namespace blood_deploy
+
+test "score bps handles empty and exact" {
+    assert score_bps(0, 0) == 0
+    assert score_bps(10, 9) == 9000
+    assert score_bps(10, 10) == 10000
+    assert score_bps(4, 0) == 0
+}
+
+test "score bps rounds to nearest basis point" {
+    assert score_bps(3, 2) == 6667
+    assert score_bps(100, 95) == 9500
+    assert score_bps(6, 1) == 1667
+    assert score_bps(16, 15) == 9375
+}
+
+test "threshold boundary" {
+    assert threshold_ok(9000) == true
+    assert threshold_ok(9001) == true
+    assert threshold_ok(8999) == false
+}
+
+test "responses_equal compares all fields" {
+    let a = Response { ok: true, error: "", ready: false, blockers: 1, blocker_names: ["tests"], required_count: 2, passed_count: 1, optional_count: 1, optional_failed_count: 0, readiness_pct: 50, total_checks: 3 }
+    let b = Response { ok: true, error: "", ready: false, blockers: 1, blocker_names: ["tests"], required_count: 2, passed_count: 1, optional_count: 1, optional_failed_count: 0, readiness_pct: 50, total_checks: 3 }
+    assert responses_equal(a, b) == true
+    let c = Response { ok: true, error: "", ready: false, blockers: 1, blocker_names: ["other"], required_count: 2, passed_count: 1, optional_count: 1, optional_failed_count: 0, readiness_pct: 50, total_checks: 3 }
+    assert responses_equal(a, c) == false
+    let d = Response { ok: true, error: "", ready: true, blockers: 0, blocker_names: [], required_count: 2, passed_count: 2, optional_count: 1, optional_failed_count: 0, readiness_pct: 100, total_checks: 3 }
+    assert responses_equal(a, d) == false
+}

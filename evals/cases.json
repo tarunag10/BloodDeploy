@@ -1,0 +1,258 @@
+[
+  {
+    "id": "all_passed_three_required",
+    "input": "{\"items\":[{\"name\":\"build\",\"required\":true,\"passed\":true},{\"name\":\"test\",\"required\":true,\"passed\":true},{\"name\":\"scan\",\"required\":true,\"passed\":true}]}",
+    "expected": {
+      "ok": true,
+      "error": "",
+      "ready": true,
+      "blockers": 0,
+      "blocker_names": [],
+      "required_count": 3,
+      "passed_count": 3,
+      "optional_count": 0,
+      "optional_failed_count": 0,
+      "readiness_pct": 100,
+      "total_checks": 3
+    }
+  },
+  {
+    "id": "single_required_failed",
+    "input": "{\"items\":[{\"name\":\"build\",\"required\":true,\"passed\":false}]}",
+    "expected": {
+      "ok": true,
+      "error": "",
+      "ready": false,
+      "blockers": 1,
+      "blocker_names": [
+        "build"
+      ],
+      "required_count": 1,
+      "passed_count": 0,
+      "optional_count": 0,
+      "optional_failed_count": 0,
+      "readiness_pct": 0,
+      "total_checks": 1
+    }
+  },
+  {
+    "id": "mixed_required_and_optional",
+    "input": "{\"items\":[{\"name\":\"build\",\"required\":true,\"passed\":true},{\"name\":\"test\",\"required\":true,\"passed\":false},{\"name\":\"lint\",\"required\":false,\"passed\":true},{\"name\":\"canary\",\"required\":false,\"passed\":false}]}",
+    "expected": {
+      "ok": true,
+      "error": "",
+      "ready": false,
+      "blockers": 1,
+      "blocker_names": [
+        "test"
+      ],
+      "required_count": 2,
+      "passed_count": 1,
+      "optional_count": 2,
+      "optional_failed_count": 1,
+      "readiness_pct": 50,
+      "total_checks": 4
+    }
+  },
+  {
+    "id": "optional_only_ready",
+    "input": "{\"items\":[{\"name\":\"lint\",\"required\":false,\"passed\":false},{\"name\":\"canary\",\"required\":false,\"passed\":true}]}",
+    "expected": {
+      "ok": true,
+      "error": "",
+      "ready": true,
+      "blockers": 0,
+      "blocker_names": [],
+      "required_count": 0,
+      "passed_count": 0,
+      "optional_count": 2,
+      "optional_failed_count": 1,
+      "readiness_pct": 100,
+      "total_checks": 2
+    }
+  },
+  {
+    "id": "none_passed_three",
+    "input": "{\"items\":[{\"name\":\"a\",\"required\":true,\"passed\":false},{\"name\":\"b\",\"required\":true,\"passed\":false},{\"name\":\"c\",\"required\":false,\"passed\":false}]}",
+    "expected": {
+      "ok": true,
+      "error": "",
+      "ready": false,
+      "blockers": 2,
+      "blocker_names": [
+        "a",
+        "b"
+      ],
+      "required_count": 2,
+      "passed_count": 0,
+      "optional_count": 1,
+      "optional_failed_count": 1,
+      "readiness_pct": 0,
+      "total_checks": 3
+    }
+  },
+  {
+    "id": "readiness_two_of_three",
+    "input": "{\"items\":[{\"name\":\"a\",\"required\":true,\"passed\":true},{\"name\":\"b\",\"required\":true,\"passed\":true},{\"name\":\"c\",\"required\":true,\"passed\":false}]}",
+    "expected": {
+      "ok": true,
+      "error": "",
+      "ready": false,
+      "blockers": 1,
+      "blocker_names": [
+        "c"
+      ],
+      "required_count": 3,
+      "passed_count": 2,
+      "optional_count": 0,
+      "optional_failed_count": 0,
+      "readiness_pct": 66,
+      "total_checks": 3
+    }
+  },
+  {
+    "id": "readiness_one_of_three",
+    "input": "{\"items\":[{\"name\":\"a\",\"required\":true,\"passed\":true},{\"name\":\"b\",\"required\":true,\"passed\":false},{\"name\":\"c\",\"required\":true,\"passed\":false}]}",
+    "expected": {
+      "ok": true,
+      "error": "",
+      "ready": false,
+      "blockers": 2,
+      "blocker_names": [
+        "b",
+        "c"
+      ],
+      "required_count": 3,
+      "passed_count": 1,
+      "optional_count": 0,
+      "optional_failed_count": 0,
+      "readiness_pct": 33,
+      "total_checks": 3
+    }
+  },
+  {
+    "id": "blocker_order_five",
+    "input": "{\"items\":[{\"name\":\"zeta\",\"required\":true,\"passed\":false},{\"name\":\"alpha\",\"required\":true,\"passed\":false},{\"name\":\"mid\",\"required\":true,\"passed\":false},{\"name\":\"ok\",\"required\":true,\"passed\":true},{\"name\":\"opt\",\"required\":false,\"passed\":true}]}",
+    "expected": {
+      "ok": true,
+      "error": "",
+      "ready": false,
+      "blockers": 3,
+      "blocker_names": [
+        "zeta",
+        "alpha",
+        "mid"
+      ],
+      "required_count": 4,
+      "passed_count": 1,
+      "optional_count": 1,
+      "optional_failed_count": 0,
+      "readiness_pct": 25,
+      "total_checks": 5
+    }
+  },
+  {
+    "id": "empty_items_rejected",
+    "input": "{\"items\":[]}",
+    "expected": {
+      "ok": false,
+      "error": "missing checks",
+      "ready": false,
+      "blockers": 0,
+      "blocker_names": [],
+      "required_count": 0,
+      "passed_count": 0,
+      "optional_count": 0,
+      "optional_failed_count": 0,
+      "readiness_pct": 0,
+      "total_checks": 0
+    }
+  },
+  {
+    "id": "duplicate_name_rejected",
+    "input": "{\"items\":[{\"name\":\"test\",\"required\":true,\"passed\":true},{\"name\":\"test\",\"required\":true,\"passed\":false}]}",
+    "expected": {
+      "ok": false,
+      "error": "invalid or duplicate check",
+      "ready": false,
+      "blockers": 0,
+      "blocker_names": [],
+      "required_count": 0,
+      "passed_count": 0,
+      "optional_count": 0,
+      "optional_failed_count": 0,
+      "readiness_pct": 0,
+      "total_checks": 0
+    }
+  },
+  {
+    "id": "blank_name_rejected",
+    "input": "{\"items\":[{\"name\":\"  \",\"required\":true,\"passed\":true}]}",
+    "expected": {
+      "ok": false,
+      "error": "invalid or duplicate check",
+      "ready": false,
+      "blockers": 0,
+      "blocker_names": [],
+      "required_count": 0,
+      "passed_count": 0,
+      "optional_count": 0,
+      "optional_failed_count": 0,
+      "readiness_pct": 0,
+      "total_checks": 0
+    }
+  },
+  {
+    "id": "duplicate_with_optional_rejected",
+    "input": "{\"items\":[{\"name\":\"scan\",\"required\":false,\"passed\":true},{\"name\":\"scan\",\"required\":true,\"passed\":true}]}",
+    "expected": {
+      "ok": false,
+      "error": "invalid or duplicate check",
+      "ready": false,
+      "blockers": 0,
+      "blocker_names": [],
+      "required_count": 0,
+      "passed_count": 0,
+      "optional_count": 0,
+      "optional_failed_count": 0,
+      "readiness_pct": 0,
+      "total_checks": 0
+    }
+  },
+  {
+    "id": "optional_failures_counted",
+    "input": "{\"items\":[{\"name\":\"build\",\"required\":true,\"passed\":true},{\"name\":\"p1\",\"required\":false,\"passed\":false},{\"name\":\"p2\",\"required\":false,\"passed\":false},{\"name\":\"p3\",\"required\":false,\"passed\":true}]}",
+    "expected": {
+      "ok": true,
+      "error": "",
+      "ready": true,
+      "blockers": 0,
+      "blocker_names": [],
+      "required_count": 1,
+      "passed_count": 1,
+      "optional_count": 3,
+      "optional_failed_count": 2,
+      "readiness_pct": 100,
+      "total_checks": 4
+    }
+  },
+  {
+    "id": "many_checks_mixed",
+    "input": "{\"items\":[{\"name\":\"c0\",\"required\":true,\"passed\":true},{\"name\":\"c1\",\"required\":true,\"passed\":false},{\"name\":\"c2\",\"required\":true,\"passed\":true},{\"name\":\"c3\",\"required\":false,\"passed\":false},{\"name\":\"c4\",\"required\":false,\"passed\":true},{\"name\":\"c5\",\"required\":true,\"passed\":true}]}",
+    "expected": {
+      "ok": true,
+      "error": "",
+      "ready": false,
+      "blockers": 1,
+      "blocker_names": [
+        "c1"
+      ],
+      "required_count": 4,
+      "passed_count": 3,
+      "optional_count": 2,
+      "optional_failed_count": 1,
+      "readiness_pct": 75,
+      "total_checks": 6
+    }
+  }
+]

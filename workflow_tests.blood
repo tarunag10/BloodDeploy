@@ -1,31 +1,163 @@
 namespace blood_deploy
 
-test "workflow case 1" {
+test "workflow case 1 mixed required blocker" {
     let encoded = process_json("{\"items\":[{\"name\":\"tests\",\"required\":true,\"passed\":false},{\"name\":\"docs\",\"required\":false,\"passed\":false}]}")?
     let result = std.json.decode<Response>(encoded)?
     assert result.ok == true
     assert result.error == ""
     assert result.ready == false
-    assert result.blockers.len() == 1
-    assert result.blockers[0] == "tests"
+    assert result.blockers == 1
+    assert result.blocker_names.len() == 1
+    assert result.blocker_names[0] == "tests"
+    assert result.required_count == 1
+    assert result.passed_count == 0
+    assert result.optional_count == 1
+    assert result.optional_failed_count == 1
+    assert result.readiness_pct == 0
+    assert result.total_checks == 2
 }
 
-test "workflow case 2" {
+test "workflow case 2 empty items" {
     let encoded = process_json("{\"items\":[]}")?
     let result = std.json.decode<Response>(encoded)?
     assert result.ok == false
     assert result.error == "missing checks"
     assert result.ready == false
-    assert result.blockers.len() == 0
-
+    assert result.blockers == 0
+    assert result.blocker_names.len() == 0
+    assert result.total_checks == 0
 }
 
-test "workflow case 3" {
+test "workflow case 3 all required passed" {
     let encoded = process_json("{\"items\":[{\"name\":\"tests\",\"required\":true,\"passed\":true}]}")?
     let result = std.json.decode<Response>(encoded)?
     assert result.ok == true
     assert result.error == ""
     assert result.ready == true
-    assert result.blockers.len() == 0
+    assert result.blockers == 0
+    assert result.blocker_names.len() == 0
+    assert result.required_count == 1
+    assert result.passed_count == 1
+    assert result.readiness_pct == 100
+    assert result.total_checks == 1
+}
 
+test "workflow none pass" {
+    let encoded = process_json("{\"items\":[{\"name\":\"a\",\"required\":true,\"passed\":false},{\"name\":\"b\",\"required\":true,\"passed\":false}]}")?
+    let result = std.json.decode<Response>(encoded)?
+    assert result.ok == true
+    assert result.ready == false
+    assert result.blockers == 2
+    assert result.blocker_names.len() == 2
+    assert result.required_count == 2
+    assert result.passed_count == 0
+    assert result.readiness_pct == 0
+    assert result.total_checks == 2
+}
+
+test "workflow mixed counts" {
+    let encoded = process_json("{\"items\":[{\"name\":\"tests\",\"required\":true,\"passed\":false},{\"name\":\"docs\",\"required\":true,\"passed\":true},{\"name\":\"lint\",\"required\":false,\"passed\":false},{\"name\":\"smoke\",\"required\":false,\"passed\":true}]}")?
+    let result = std.json.decode<Response>(encoded)?
+    assert result.ok == true
+    assert result.ready == false
+    assert result.blockers == 1
+    assert result.blocker_names[0] == "tests"
+    assert result.required_count == 2
+    assert result.passed_count == 1
+    assert result.optional_count == 2
+    assert result.optional_failed_count == 1
+    assert result.readiness_pct == 50
+    assert result.total_checks == 4
+}
+
+test "workflow optional failures are ignored for readiness" {
+    let encoded = process_json("{\"items\":[{\"name\":\"req\",\"required\":true,\"passed\":true},{\"name\":\"opt1\",\"required\":false,\"passed\":false},{\"name\":\"opt2\",\"required\":false,\"passed\":false}]}")?
+    let result = std.json.decode<Response>(encoded)?
+    assert result.ok == true
+    assert result.ready == true
+    assert result.blockers == 0
+    assert result.blocker_names.len() == 0
+    assert result.required_count == 1
+    assert result.passed_count == 1
+    assert result.optional_count == 2
+    assert result.optional_failed_count == 2
+    assert result.readiness_pct == 100
+}
+
+test "workflow zero required checks is ready" {
+    let encoded = process_json("{\"items\":[{\"name\":\"opt\",\"required\":false,\"passed\":false}]}")?
+    let result = std.json.decode<Response>(encoded)?
+    assert result.ok == true
+    assert result.ready == true
+    assert result.blockers == 0
+    assert result.required_count == 0
+    assert result.passed_count == 0
+    assert result.optional_count == 1
+    assert result.optional_failed_count == 1
+    assert result.readiness_pct == 100
+}
+
+test "workflow accepts 4096 items" {
+    let items: Vec<Item> = []
+    for i in 0..4096 {
+        items.push(Item { name: "check_${i}", required: true, passed: true })
+    }
+    let result = plan(Request { items: move items })
+    assert result.ok == true
+    assert result.ready == true
+    assert result.total_checks == 4096
+    assert result.required_count == 4096
+    assert result.passed_count == 4096
+    assert result.readiness_pct == 100
+}
+
+test "workflow rejects 4097 items" {
+    let items: Vec<Item> = []
+    for i in 0..4097 {
+        items.push(Item { name: "check_${i}", required: true, passed: true })
+    }
+    let result = plan(Request { items: move items })
+    assert result.ok == false
+    assert result.error == "item limit"
+    assert result.total_checks == 0
+}
+
+test "workflow rejects duplicate names" {
+    let encoded = process_json("{\"items\":[{\"name\":\"tests\",\"required\":true,\"passed\":true},{\"name\":\"tests\",\"required\":false,\"passed\":false}]}")?
+    let result = std.json.decode<Response>(encoded)?
+    assert result.ok == false
+    assert result.error == "invalid or duplicate check"
+    assert result.blocker_names.len() == 0
+}
+
+test "workflow rejects blank names" {
+    let encoded = process_json("{\"items\":[{\"name\":\"   \",\"required\":true,\"passed\":true}]}")?
+    let result = std.json.decode<Response>(encoded)?
+    assert result.ok == false
+    assert result.error == "invalid or duplicate check"
+}
+
+test "workflow is deterministic" {
+    let first = process_json("{\"items\":[{\"name\":\"tests\",\"required\":true,\"passed\":false},{\"name\":\"docs\",\"required\":true,\"passed\":true}]}")?
+    let second = process_json("{\"items\":[{\"name\":\"tests\",\"required\":true,\"passed\":false},{\"name\":\"docs\",\"required\":true,\"passed\":true}]}")?
+    assert first == second
+}
+
+test "workflow readiness percentage math" {
+    let encoded = process_json("{\"items\":[{\"name\":\"a\",\"required\":true,\"passed\":true},{\"name\":\"b\",\"required\":true,\"passed\":true},{\"name\":\"c\",\"required\":true,\"passed\":false}]}")?
+    let result = std.json.decode<Response>(encoded)?
+    assert result.required_count == 3
+    assert result.passed_count == 2
+    assert result.readiness_pct == 66
+    assert result.blockers == 1
+}
+
+test "workflow blocker names preserve input order" {
+    let encoded = process_json("{\"items\":[{\"name\":\"z\",\"required\":true,\"passed\":false},{\"name\":\"a\",\"required\":true,\"passed\":false},{\"name\":\"m\",\"required\":true,\"passed\":false}]}")?
+    let result = std.json.decode<Response>(encoded)?
+    assert result.blockers == 3
+    assert result.blocker_names.len() == 3
+    assert result.blocker_names[0] == "z"
+    assert result.blocker_names[1] == "a"
+    assert result.blocker_names[2] == "m"
 }

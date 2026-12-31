@@ -1,44 +1,98 @@
 namespace blood_deploy
+
 @derive(std.Json)
 pub struct Item {
     pub name: str
     pub required: bool
     pub passed: bool
 }
+
 @derive(std.Json)
 pub struct Request {
     pub items: Vec<Item>
 }
+
 @derive(std.Json)
 pub struct Response {
     pub ok: bool
     pub error: str
     pub ready: bool
-    pub blockers: Vec<str>
+    pub blockers: u64
+    pub blocker_names: Vec<str>
+    pub required_count: u64
+    pub passed_count: u64
+    pub optional_count: u64
+    pub optional_failed_count: u64
+    pub readiness_pct: u64
+    pub total_checks: u64
 }
-priv fn bad(message: str) -> Response { Response { ok: false, error: message.clone(), ready: false, blockers: [] } }
+
+pub const MAX_ITEMS: u64 = 4096
+pub const MAX_INPUT_BYTES: u64 = 1048576
+
+priv fn bad(message: str) -> Response {
+    Response { ok: false, error: message.clone(), ready: false, blockers: 0, blocker_names: [], required_count: 0, passed_count: 0, optional_count: 0, optional_failed_count: 0, readiness_pct: 0, total_checks: 0 }
+}
+
 pub fn plan(req: Request) -> Response {
-    if !bloodworks.fits(req.items.len(), 0, 4096) { return bad("item limit") }
-    let blockers: Vec<str> = []
-    let seen: Vec<str> = []
+    let n = req.items.len()
+    if !bloodworks.fits(n, 0, MAX_ITEMS) { return bad("item limit") }
     if req.items.is_empty() { return bad("missing checks") }
-    for i in 0..req.items.len() {
+    let blocker_names: Vec<str> = []
+    let seen: Vec<str> = []
+    let required_count: u64 = 0
+    let passed_count: u64 = 0
+    let optional_count: u64 = 0
+    let optional_failed_count: u64 = 0
+    for i in 0..n {
         let e = req.items[i]
         if e.name.trim().is_empty() || seen.contains(e.name) { return bad("invalid or duplicate check") }
         seen.push(e.name.clone())
-        if e.required && !e.passed { blockers.push(e.name.clone()) }
+        if e.required {
+            required_count += 1
+            if e.passed {
+                passed_count += 1
+            } else {
+                blocker_names.push(e.name.clone())
+            }
+        } else {
+            optional_count += 1
+            if !e.passed { optional_failed_count += 1 }
+        }
     }
-    Response { ok: true, error: "", ready: blockers.is_empty(), blockers: move blockers }
+    let blockers: u64 = blocker_names.len()
+    let readiness_pct: u64 = 100
+    if required_count > 0 {
+        readiness_pct = (passed_count * 100) / required_count
+    }
+    Response { ok: true, error: "", ready: blockers == 0, blockers, blocker_names: move blocker_names, required_count, passed_count, optional_count, optional_failed_count, readiness_pct, total_checks: n }
 }
+
 pub fn process_json(text: str) -> str fails { std.json.Bad } {
+    if text.len() > MAX_INPUT_BYTES { return std.json.encode(bad("input too large")) }
     let req = std.json.decode<Request>(text)?
     std.json.encode(plan(req))
 }
+
 pub fn bench_workflow(mut b: std.perf.Bencher) -> u64 {
     let count: u64 = 0
     while b.step() {
         let result = process_json("{\"items\":[{\"name\":\"tests\",\"required\":true,\"passed\":false},{\"name\":\"docs\",\"required\":false,\"passed\":false}]}") ?? ""
         count = count.wrapping_add(result.len().black_box())
+    }
+    count
+}
+
+pub fn bench_blocker_scan(mut b: std.perf.Bencher) -> u64 {
+    let count: u64 = 0
+    let items: Vec<Item> = []
+    for i in 0..4096 {
+        items.push(Item { name: "check_${i}", required: true, passed: i % 3 != 0 })
+    }
+    while b.step() {
+        let result = plan(Request { items: items.clone() })
+        let mixed = result.blockers.black_box() ^ result.readiness_pct.black_box()
+        count = count.wrapping_add(mixed)
     }
     count
 }

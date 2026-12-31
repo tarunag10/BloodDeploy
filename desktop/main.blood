@@ -1,19 +1,92 @@
 namespace deploy_desktop
 
+priv const SAMPLE: str = "{\"items\":[{\"name\":\"tests\",\"required\":true,\"passed\":false},{\"name\":\"docs\",\"required\":false,\"passed\":false}]}"
+
 @derive(Eq)
-enum Msg { Edit(str), Analyze, Clear }
+enum Msg { Edit(str), Analyze, LoadSample, Clear }
+
+struct Summary {
+    status: str
+    ready_line: str
+    blockers_line: str
+    required_line: str
+    passed_line: str
+    optional_line: str
+    pct_line: str
+    total_line: str
+}
 
 struct State {
-    input: str = "{\"items\":[{\"name\":\"tests\",\"required\":true,\"passed\":false},{\"name\":\"docs\",\"required\":false,\"passed\":false}]}"
-    result: str = "Ready"
+    input: str = SAMPLE
+    status: str = "Ready"
+    ready_line: str = "Ready: -"
+    blockers_line: str = "Blockers: -"
+    required_line: str = "Required checks: -"
+    passed_line: str = "Passed checks: -"
+    optional_line: str = "Optional failed: -"
+    pct_line: str = "Readiness: -"
+    total_line: str = "Total checks: -"
+}
+
+fn empty_summary() -> Summary {
+    Summary { status: "Ready", ready_line: "Ready: -", blockers_line: "Blockers: -", required_line: "Required checks: -", passed_line: "Passed checks: -", optional_line: "Optional failed: -", pct_line: "Readiness: -", total_line: "Total checks: -" }
+}
+
+fn analyze_summary(input: str) -> Summary {
+    let out = empty_summary()
+    if input.len() > MAX_INPUT_BYTES {
+        out.status = "Input exceeds 1 MiB"
+        return out
+    }
+    let encoded = process_json(input) ?? ""
+    let r = std.json.decode<Response>(encoded) catch {
+        std.json.Bad { .. } => {
+            out.status = "Invalid JSON"
+            return out
+        }
+    }
+    if !r.ok {
+        out.status = r.error.clone()
+        return out
+    }
+    out.status = "Analysis complete: ${r.total_checks} checks"
+    out.ready_line = "Ready: ${r.ready}"
+    out.blockers_line = "Blockers: ${r.blockers}"
+    out.required_line = "Required checks: ${r.required_count}"
+    out.passed_line = "Passed checks: ${r.passed_count}"
+    out.optional_line = "Optional failed: ${r.optional_failed_count} of ${r.optional_count}"
+    out.pct_line = "Readiness: ${r.readiness_pct}%"
+    out.total_line = "Total checks: ${r.total_checks}"
+    out
 }
 
 fn analyze(input: str) -> str {
-    if input.len() > 1048576 { return "Input exceeds 1 MiB" }
-    let encoded = process_json(input) ?? ""
-    let result = std.json.decode<Response>(encoded) catch { std.json.Bad { .. } => return "Invalid JSON" }
-    if !result.ok { return result.error.clone() }
-    "Ready: ${result.ready} | Blockers: ${result.blockers.len()}"
+    let r = analyze_summary(input)
+    if !r.status.starts_with("Analysis complete") { return r.status.clone() }
+    "${r.status} | ${r.ready_line} | ${r.blockers_line} | ${r.required_line} | ${r.passed_line} | ${r.optional_line} | ${r.pct_line} | ${r.total_line}"
+}
+
+fn reset_state(mut s: State) {
+    let base = empty_summary()
+    s.status = base.status
+    s.ready_line = base.ready_line
+    s.blockers_line = base.blockers_line
+    s.required_line = base.required_line
+    s.passed_line = base.passed_line
+    s.optional_line = base.optional_line
+    s.pct_line = base.pct_line
+    s.total_line = base.total_line
+}
+
+fn apply_summary(mut s: State, move r: Summary) {
+    s.status = r.status
+    s.ready_line = r.ready_line
+    s.blockers_line = r.blockers_line
+    s.required_line = r.required_line
+    s.passed_line = r.passed_line
+    s.optional_line = r.optional_line
+    s.pct_line = r.pct_line
+    s.total_line = r.total_line
 }
 
 fn draw(s: State, mut v: ui.View<Msg>) {
@@ -23,30 +96,52 @@ fn draw(s: State, mut v: ui.View<Msg>) {
     let result_style = v.style(ui.Style { bg: .Some(t.surface), pad: ui.Insets.all(16.0), radius: 10.0 })
     v.col("root", ui.Box { h: .Fill, gap: 16.0, style: root }) { mut v =>
         v.text("title", "BloodDeploy", title)
-        v.label("Deployment prerequisite checks")
+        v.label("Determine deployment readiness from supplied gate records. Does not deploy.")
         v.field("input", "Gate records JSON", s.input, ui.FieldSpec { h: .Fixed(42.0) }) { move value => .Edit(move value) }
         v.row("actions", ui.Box { gap: 8.0 }) { mut v =>
-            v.button("analyze", "Check readiness", .Analyze)
+            v.button("analyze", "Analyze", .Analyze)
+            v.button("sample", "Load sample", .LoadSample)
             v.button("clear", "Clear", .Clear)
         }
         v.col("result", ui.Box { style: result_style, gap: 8.0 }) { mut v =>
             v.label("Summary")
-            v.label(s.result)
+            v.label(s.ready_line)
+            v.label(s.blockers_line)
+            v.label(s.required_line)
+            v.label(s.passed_line)
+            v.label(s.optional_line)
+            v.label(s.pct_line)
+            v.label(s.total_line)
+            v.label(s.status)
         }
     }
 }
 
 fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
     match msg {
-        .Edit(value) => { s.input = value.clone(); s.result = "Ready" }
-        .Analyze => s.result = analyze(s.input)
-        .Clear => { s.input = ""; s.result = "Ready" }
+        .Edit(value) => {
+            s.input = value.clone()
+            reset_state(mut s)
+        }
+        .Analyze => {
+            let r = analyze_summary(s.input)
+            apply_summary(mut s, r)
+        }
+        .LoadSample => {
+            s.input = SAMPLE.clone()
+            reset_state(mut s)
+            s.status = "Sample loaded"
+        }
+        .Clear => {
+            s.input = ""
+            reset_state(mut s)
+        }
     }
     move cmds
 }
 
 pub fn main() -> u8 {
-    provide { ui.WindowHost } { ui.run("BloodDeploy", 720.0, 340.0, State {}, draw, on) }
+    provide { ui.WindowHost } { ui.run("BloodDeploy", 720.0, 520.0, State {}, draw, on) }
 }
 
 pub fn bench_desktop_action(mut b: std.perf.Bencher) -> u64 {

@@ -18,9 +18,16 @@
       "ok": true,
       "error": "",
       "ready": false,
-      "blockers": [
+      "blockers": 1,
+      "blocker_names": [
         "tests"
-      ]
+      ],
+      "required_count": 1,
+      "passed_count": 0,
+      "optional_count": 1,
+      "optional_failed_count": 1,
+      "readiness_pct": 0,
+      "total_checks": 2
     }
   },
   {
@@ -31,7 +38,14 @@
       "ok": false,
       "error": "missing checks",
       "ready": false,
-      "blockers": []
+      "blockers": 0,
+      "blocker_names": [],
+      "required_count": 0,
+      "passed_count": 0,
+      "optional_count": 0,
+      "optional_failed_count": 0,
+      "readiness_pct": 0,
+      "total_checks": 0
     }
   },
   {
@@ -48,7 +62,229 @@
       "ok": true,
       "error": "",
       "ready": true,
-      "blockers": []
+      "blockers": 0,
+      "blocker_names": [],
+      "required_count": 1,
+      "passed_count": 1,
+      "optional_count": 0,
+      "optional_failed_count": 0,
+      "readiness_pct": 100,
+      "total_checks": 1
+    }
+  },
+  {
+    "input": {
+      "items": [
+        {
+          "name": "a",
+          "required": true,
+          "passed": false
+        },
+        {
+          "name": "b",
+          "required": true,
+          "passed": false
+        }
+      ]
+    },
+    "expected": {
+      "ok": true,
+      "error": "",
+      "ready": false,
+      "blockers": 2,
+      "blocker_names": [
+        "a",
+        "b"
+      ],
+      "required_count": 2,
+      "passed_count": 0,
+      "optional_count": 0,
+      "optional_failed_count": 0,
+      "readiness_pct": 0,
+      "total_checks": 2
+    }
+  },
+  {
+    "input": {
+      "items": [
+        {
+          "name": "req",
+          "required": true,
+          "passed": true
+        },
+        {
+          "name": "opt1",
+          "required": false,
+          "passed": false
+        }
+      ]
+    },
+    "expected": {
+      "ok": true,
+      "error": "",
+      "ready": true,
+      "blockers": 0,
+      "blocker_names": [],
+      "required_count": 1,
+      "passed_count": 1,
+      "optional_count": 1,
+      "optional_failed_count": 1,
+      "readiness_pct": 100,
+      "total_checks": 2
+    }
+  },
+  {
+    "input": {
+      "items": [
+        {
+          "name": "tests",
+          "required": true,
+          "passed": false
+        },
+        {
+          "name": "docs",
+          "required": true,
+          "passed": true
+        },
+        {
+          "name": "lint",
+          "required": false,
+          "passed": false
+        },
+        {
+          "name": "smoke",
+          "required": false,
+          "passed": true
+        }
+      ]
+    },
+    "expected": {
+      "ok": true,
+      "error": "",
+      "ready": false,
+      "blockers": 1,
+      "blocker_names": [
+        "tests"
+      ],
+      "required_count": 2,
+      "passed_count": 1,
+      "optional_count": 2,
+      "optional_failed_count": 1,
+      "readiness_pct": 50,
+      "total_checks": 4
+    }
+  },
+  {
+    "input": {
+      "items": [
+        {
+          "name": "tests",
+          "required": true,
+          "passed": true
+        },
+        {
+          "name": "tests",
+          "required": false,
+          "passed": false
+        }
+      ]
+    },
+    "expected": {
+      "ok": false,
+      "error": "invalid or duplicate check",
+      "ready": false,
+      "blockers": 0,
+      "blocker_names": [],
+      "required_count": 0,
+      "passed_count": 0,
+      "optional_count": 0,
+      "optional_failed_count": 0,
+      "readiness_pct": 0,
+      "total_checks": 0
+    }
+  },
+  {
+    "input": {
+      "items": [
+        {
+          "name": "   ",
+          "required": true,
+          "passed": true
+        }
+      ]
+    },
+    "expected": {
+      "ok": false,
+      "error": "invalid or duplicate check",
+      "ready": false,
+      "blockers": 0,
+      "blocker_names": [],
+      "required_count": 0,
+      "passed_count": 0,
+      "optional_count": 0,
+      "optional_failed_count": 0,
+      "readiness_pct": 0,
+      "total_checks": 0
+    }
+  },
+  {
+    "input": {
+      "items": [
+        {
+          "name": "opt",
+          "required": false,
+          "passed": false
+        }
+      ]
+    },
+    "expected": {
+      "ok": true,
+      "error": "",
+      "ready": true,
+      "blockers": 0,
+      "blocker_names": [],
+      "required_count": 0,
+      "passed_count": 0,
+      "optional_count": 1,
+      "optional_failed_count": 1,
+      "readiness_pct": 100,
+      "total_checks": 1
+    }
+  },
+  {
+    "input": {
+      "items": [
+        {
+          "name": "a",
+          "required": true,
+          "passed": true
+        },
+        {
+          "name": "b",
+          "required": true,
+          "passed": true
+        },
+        {
+          "name": "c",
+          "required": true,
+          "passed": false
+        }
+      ]
+    },
+    "expected": {
+      "ok": true,
+      "error": "",
+      "ready": false,
+      "blockers": 1,
+      "blocker_names": [
+        "c"
+      ],
+      "required_count": 3,
+      "passed_count": 2,
+      "optional_count": 0,
+      "optional_failed_count": 0,
+      "readiness_pct": 66,
+      "total_checks": 3
     }
   }
 ]
